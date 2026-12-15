@@ -1,0 +1,152 @@
+# AUDIUS production stack: PostgreSQL, Lavalink, YouTube cipher helper, bot, and (optionally) the
+# dashboard behind Nginx with TLS.
+#   Bot and music only:      docker compose up -d --build
+#   Also the web dashboard:  docker compose --profile web up -d --build   (needs DOMAIN, see README)
+# Create `.env` first (see .env.example).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-audius}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-audius}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  # Decodes YouTube's player script for Lavalink (https://github.com/kikkia/yt-cipher). Built from
+  # its latest source, because it needs to track YouTube's changes. Not published outside Docker.
+  cipher:
+    image: audius/yt-cipher:latest
+    build:
+      context: https://github.com/kikkia/yt-cipher.git
+    restart: unless-stopped
+    environment:
+      API_TOKEN: ${YT_CIPHER_PASSWORD:-audius-local-cipher}
+    logging: *logging
+
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4
+    restart: unless-stopped
+    depends_on:
+      - cipher
+    environment:
+      LAVALINK_PASSWORD: ${LAVALINK_PASSWORD:?Set LAVALINK_PASSWORD in .env}
+      YT_CIPHER_URL: http://cipher:8001
+      YT_CIPHER_PASSWORD: ${YT_CIPHER_PASSWORD:-audius-local-cipher}
+      YOUTUBE_PLUGIN_VERSION: ${YOUTUBE_PLUGIN_VERSION:-2be8e542d3f6f178e048dca565892684c2e40177}
+      _JAVA_OPTIONS: -Xmx768M
+    volumes:
+      - ./infra/lavalink/application.yml:/opt/Lavalink/application.yml:ro
+      - lavalink-plugins:/opt/Lavalink/plugins
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -H \"Authorization: $${LAVALINK_PASSWORD}\" http://localhost:2333/version || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *logging
+
+  migrate:
+    image: audius/migrate:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrate
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-audius}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-audius}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+
+  bot:
+    image: audius/bot:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      LAVALINK_HOST: lavalink
+      LAVALINK_PORT: "2333"
+      LAVALINK_SECURE: "false"
+      HEALTH_PORT: "3001"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-audius}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-audius}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      lavalink:
+        condition: service_healthy
+    logging: *logging
+
+  dashboard:
+    profiles: [web]
+    image: audius/dashboard:latest
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DASHBOARD_URL: https://${DOMAIN:-localhost}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-audius}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-audius}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    logging: *logging
+
+  nginx:
+    profiles: [web]
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./infra/nginx/proxy_params:/etc/nginx/proxy_params_audius:ro
+      - ./infra/certbot/conf:/etc/letsencrypt:ro
+      - ./infra/certbot/www:/var/www/certbot:ro
+    depends_on:
+      - dashboard
+    # Renders the template (only ${DOMAIN} is substituted), reloads every 6h to pick up renewed
+    # certificates, then runs nginx in the foreground.
+    command: >-
+      /bin/sh -c "envsubst '$${DOMAIN}' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf
+      && (while :; do sleep 6h & wait $${!}; nginx -s reload; done &)
+      && exec nginx -g 'daemon off;'"
+    logging: *logging
+
+  certbot:
+    profiles: [web]
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    volumes:
+      - ./infra/certbot/conf:/etc/letsencrypt
+      - ./infra/certbot/www:/var/www/certbot
+    entrypoint: /bin/sh -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"
+    logging: *logging
+
+volumes:
+  postgres-data:
+  lavalink-plugins:

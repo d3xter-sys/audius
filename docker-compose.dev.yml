@@ -1,0 +1,10 @@
+# Local development overlay: publishes PostgreSQL and Lavalink on localhost only, so the bot can
+# run on your machine with `npm run dev`.
+#   npm run infra:up
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"
+  lavalink:
+    ports:
+      - "127.0.0.1:2333:2333"

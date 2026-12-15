@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+dist
+.next
+**/.next
+.git
+.env
+.env.*
+!.env.example
+backups
+infra/certbot
+*.log
+src/generated
+dashboard/src/generated
+*.zip

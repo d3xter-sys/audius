@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.next/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+src/generated/
+dashboard/src/generated/
+dashboard/.next/
+dashboard/next-env.d.ts
+backups/
+infra/certbot/
+.DS_Store
+# Lavalink config holds your YouTube login (refreshToken). Copy application.example.yml to application.yml.
+infra/lavalink/application.yml
+*.pem
+*.key
+*.zip
