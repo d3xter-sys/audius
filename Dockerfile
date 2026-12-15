@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # AUDIUS bot image. Targets: `migrate` (applies database migrations) and `runtime` (the bot).
 
-FROM node:22-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 WORKDIR /app
 RUN apt-get update \
  && apt-get install -y --no-install-recommends openssl ca-certificates \
