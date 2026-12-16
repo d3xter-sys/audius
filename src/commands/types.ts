@@ -7,6 +7,7 @@ import type { LyricsPageStore } from '../integrations/lyrics/LyricsPageStore.js'
 import type { MusicService } from '../music/MusicService.js';
 import type { SyncedLyricsManager } from '../music/SyncedLyricsManager.js';
 import type { PlayerPresenter } from '../ui/PlayerPresenter.js';
+import type { DropService } from '../drops/DropService.js';
 import type { ThoughtService } from '../thoughts/ThoughtService.js';
 import type { CommandRegistry } from './registry.js';
 
@@ -23,6 +24,7 @@ export interface Services {
   presenter: PlayerPresenter;
   analytics: Analytics;
   thoughts: ThoughtService;
+  drops: DropService;
   registry: CommandRegistry;
   startedAt: number;
 }

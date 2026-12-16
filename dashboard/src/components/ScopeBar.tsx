@@ -34,7 +34,7 @@ export function ScopeBar({
         id="scope-guild"
         value={guild}
         onChange={(e) => update('guild', e.target.value)}
-        className="max-w-56 rounded-md border border-line bg-surface px-3 py-1.5 text-sm"
+        className="select max-w-56 rounded-lg border border-line bg-surface py-1.5 pl-3 text-sm text-ink shadow-card hover:border-faint"
       >
         <option value="">{isOwner ? 'All servers' : 'All my servers'}</option>
         {options.map((o) => (
@@ -44,14 +44,14 @@ export function ScopeBar({
         ))}
       </select>
       {hideRange ? null : (
-        <div role="group" aria-label="Date range" className="flex overflow-hidden rounded-md border border-line">
+        <div role="group" aria-label="Date range" className="flex gap-0.5 rounded-lg border border-line bg-surface p-0.5 shadow-card">
           {(Object.keys(RANGES) as (keyof typeof RANGES)[]).map((key) => (
             <button
               key={key}
               type="button"
               onClick={() => update('range', key)}
               aria-pressed={range === key}
-              className={`px-3 py-1.5 text-sm ${range === key ? 'bg-raised text-ink' : 'bg-surface text-muted hover:text-ink'}`}
+              className={`rounded-md px-3 py-1 text-sm transition-colors ${range === key ? 'bg-raised text-ink' : 'text-muted hover:text-ink'}`}
             >
               {key}
             </button>

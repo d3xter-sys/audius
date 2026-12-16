@@ -23,6 +23,7 @@ const SUMMARY: Record<string, string> = {
   nowplaying: 'Show the current song',
   ping: 'Check bot latency',
   totd: 'Random thought of the day',
+  drop: 'Send a random picture',
   help: 'Show this list',
 };
 

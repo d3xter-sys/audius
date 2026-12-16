@@ -1,6 +1,6 @@
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-// Single-hue sequential ramp (blue 150 → 650), light = few plays, dark = many.
-const RAMP = ['#b6d5f8', '#84b9f3', '#519ced', '#2370cd', '#1757ac', '#0f4a96'];
+// Single-hue sequential ramp for a dark surface: dim = few plays, bright = many.
+const RAMP = ['#16304f', '#1b4a80', '#2169b4', '#338ced', '#6db1fa', '#b4d8fd'];
 
 /** Plays by weekday and hour (UTC). Server-rendered; each cell carries its value in a title. */
 export function Heatmap({ matrix }: { matrix: number[][] }) {
@@ -28,13 +28,20 @@ export function Heatmap({ matrix }: { matrix: number[][] }) {
                 <span
                   key={h}
                   title={`${DAYS[d]} ${String(h).padStart(2, '0')}:00 UTC · ${v} ${v === 1 ? 'play' : 'plays'}`}
-                  className="h-6 rounded-[3px] bg-raised"
+                  className="h-6 rounded-[4px] bg-raised"
                   style={{ background: color(v) }}
                 />
               ))}
             </div>
           </div>
         ))}
+        <div className="mt-3 flex items-center justify-end gap-2 text-[11px] text-muted" aria-hidden>
+          <span>Fewer</span>
+          {RAMP.map((c) => (
+            <span key={c} className="h-3 w-3 rounded-[3px]" style={{ background: c }} />
+          ))}
+          <span>More</span>
+        </div>
       </div>
     </div>
   );

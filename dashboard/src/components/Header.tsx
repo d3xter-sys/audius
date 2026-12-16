@@ -16,7 +16,7 @@ export function Header({ title, subtitle, scope, hideRange }: { title: string; s
 
 export function NoAccess() {
   return (
-    <p className="rounded-lg border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+    <p className="rounded-2xl border border-dashed border-line px-6 py-12 text-center text-sm text-muted">
       You don&apos;t manage any server that AUDIUS is in yet. Administrators and members with Manage Server can see their server&apos;s analytics here.
     </p>
   );

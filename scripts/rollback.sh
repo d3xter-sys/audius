@@ -10,6 +10,6 @@ done
 for image in audius/bot audius/dashboard audius/migrate; do
   docker tag "$image:previous" "$image:latest"
 done
-SERVICES=(bot); [ "${WEB:-}" = "1" ] && SERVICES+=(dashboard)
+SERVICES=(bot); { [ "${WEB:-}" = "1" ] || [ "${DASHBOARD:-}" = "1" ]; } && SERVICES+=(dashboard)
 docker compose up -d --no-build --remove-orphans "${SERVICES[@]}"
 docker compose ps

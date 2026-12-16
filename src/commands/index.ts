@@ -1,3 +1,4 @@
+import { dropCommand } from './general/drop.js';
 import { helpCommand } from './general/help.js';
 import { pingCommand } from './general/ping.js';
 import { totdCommand } from './general/totd.js';
@@ -32,6 +33,7 @@ export function createCommandRegistry(): CommandRegistry {
     helpCommand,
     pingCommand,
     totdCommand,
+    dropCommand,
   ]) {
     registry.register(command);
   }

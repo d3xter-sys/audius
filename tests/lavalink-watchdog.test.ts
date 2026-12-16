@@ -59,3 +59,47 @@ describe('Lavalink reconnect watchdog', () => {
     expect(service.reconnectIfStuck()).toBe(false);
   });
 });
+
+describe('Lavalink restart-if-offline-too-long', () => {
+  const MIN = 60_000;
+
+  it('does nothing while the node is connected', () => {
+    const { service } = makeService(1);
+    const stop = vi.fn();
+    expect(service.exitIfOfflineTooLong(0, stop)).toBe(false);
+    expect(service.exitIfOfflineTooLong(60 * MIN, stop)).toBe(false);
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('waits five minutes before stopping the bot', () => {
+    const { service } = makeService(0);
+    const stop = vi.fn();
+    expect(service.exitIfOfflineTooLong(0, stop)).toBe(false);
+    expect(service.exitIfOfflineTooLong(4 * MIN, stop)).toBe(false);
+    expect(stop).not.toHaveBeenCalled();
+    expect(service.exitIfOfflineTooLong(5 * MIN, stop)).toBe(true);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('restarts the clock when the node reconnects in time', () => {
+    const { service, node } = makeService(3);
+    const stop = vi.fn();
+    service.exitIfOfflineTooLong(0, stop);
+    node.state = 1;
+    service.exitIfOfflineTooLong(3 * MIN, stop);
+    node.state = 3;
+    expect(service.exitIfOfflineTooLong(6 * MIN, stop)).toBe(false);
+    expect(service.exitIfOfflineTooLong(10 * MIN, stop)).toBe(false);
+    expect(stop).not.toHaveBeenCalled();
+    expect(service.exitIfOfflineTooLong(11 * MIN, stop)).toBe(true);
+  });
+
+  it('does not ask twice in a row while shutting down', () => {
+    const { service } = makeService(3);
+    const stop = vi.fn();
+    service.exitIfOfflineTooLong(0, stop);
+    expect(service.exitIfOfflineTooLong(5 * MIN, stop)).toBe(true);
+    expect(service.exitIfOfflineTooLong(5 * MIN + 10_000, stop)).toBe(false);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+});

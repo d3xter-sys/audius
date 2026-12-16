@@ -22,9 +22,11 @@ for image in audius/bot audius/dashboard audius/migrate; do
   docker image inspect "$image:latest" >/dev/null 2>&1 && docker tag "$image:latest" "$image:previous" || true
 done
 
-# Set WEB=1 to also build and run the dashboard, Nginx and Certbot (needs DOMAIN and a certificate).
+# WEB=1       also build and run the dashboard with the bundled Nginx and Certbot (needs DOMAIN and ports 80/443 free).
+# DASHBOARD=1 only the dashboard, on 127.0.0.1:3000, for a server that already has its own web server.
 PROFILE_ARGS=()
 [ "${WEB:-}" = "1" ] && PROFILE_ARGS=(--profile web)
+[ "${DASHBOARD:-}" = "1" ] && PROFILE_ARGS=(--profile dashboard)
 
 docker compose "${PROFILE_ARGS[@]}" build
 docker compose "${PROFILE_ARGS[@]}" up -d --remove-orphans

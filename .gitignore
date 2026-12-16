@@ -18,3 +18,6 @@ infra/lavalink/application.yml
 *.pem
 *.key
 *.zip
+# Pictures for !drop are personal; keep them out of git.
+data/drops/*
+!data/drops/.gitkeep

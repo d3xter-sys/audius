@@ -14,6 +14,10 @@ const envSchema = z.object({
   BOT_PREFIX: z.string().min(1).max(5).default('!'),
   // Text shown as the bot's custom status. Empty means "<prefix>help".
   BOT_STATUS: z.string().max(128).default(''),
+  // File with the !totd quotes, one `text | author` per line. Edits are picked up without a restart.
+  THOUGHTS_FILE: z.string().min(1).default('data/thoughts.txt'),
+  // Folder with the pictures !drop picks from. Add or remove pictures any time, no restart needed.
+  DROPS_DIR: z.string().min(1).default('data/drops'),
 
   LAVALINK_HOST: z.string().min(1).default('localhost'),
   LAVALINK_PORT: z.coerce.number().int().min(1).max(65535).default(2333),
@@ -67,6 +71,8 @@ export interface AppConfig {
   discordToken: string;
   prefix: string;
   statusText: string;
+  thoughtsFile: string;
+  dropsDir: string;
   lavalink: { host: string; port: number; password: string; secure: boolean };
   databaseUrl: string | null;
   spotify: { clientId: string; clientSecret: string; market: string | null } | null;
@@ -115,6 +121,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     discordToken: e.DISCORD_TOKEN,
     prefix: e.BOT_PREFIX,
     statusText: e.BOT_STATUS.trim() || `${e.BOT_PREFIX}help`,
+    thoughtsFile: e.THOUGHTS_FILE,
+    dropsDir: e.DROPS_DIR,
     lavalink: {
       host: e.LAVALINK_HOST,
       port: e.LAVALINK_PORT,

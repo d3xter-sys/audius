@@ -108,11 +108,15 @@ class ShoukakuAudioPlayer implements AudioPlayer {
   }
 }
 
+/** How long Lavalink may stay unreachable before the bot restarts itself. */
+const MAX_OFFLINE_MS = 5 * 60_000;
+
 export class LavalinkService implements TrackSearchBackend {
   readonly shoukaku: Shoukaku;
   private readonly nodeName = 'main';
   private events: LavalinkEvents | null = null;
   private offlineChecks = 0;
+  private offlineSince: number | null = null;
 
   constructor(client: Client, config: AppConfig) {
     this.shoukaku = new Shoukaku(
@@ -158,7 +162,10 @@ export class LavalinkService implements TrackSearchBackend {
 
     // Shoukaku retries on its own, but after a Lavalink restart it can end up offline without trying
     // again. This watchdog notices that and forces a reconnect, so the bot never needs a manual restart.
-    const watchdog = setInterval(() => this.reconnectIfStuck(), 10_000);
+    const watchdog = setInterval(() => {
+      this.reconnectIfStuck();
+      this.exitIfOfflineTooLong();
+    }, 10_000);
     watchdog.unref();
   }
 
@@ -180,6 +187,26 @@ export class LavalinkService implements TrackSearchBackend {
     node.connect().catch((error: unknown) => {
       log.error({ err: error instanceof Error ? error.message : String(error) }, 'Forced Lavalink reconnect failed');
     });
+    return true;
+  }
+
+  /**
+   * Last resort. After a server reboot Docker can start the bot before Lavalink is ready, and the connection
+   * can then stay stuck in a way the retries above do not fix. If Lavalink has not been connected for five
+   * minutes, shut the bot down cleanly so Docker (restart: unless-stopped) starts it again from scratch.
+   * Returns true when it asked the process to stop.
+   */
+  exitIfOfflineTooLong(now: number = Date.now(), stop: () => void = () => process.kill(process.pid, 'SIGTERM')): boolean {
+    const node = this.shoukaku.nodes.get(this.nodeName);
+    if (node && node.state === NODE_CONNECTED) {
+      this.offlineSince = null;
+      return false;
+    }
+    this.offlineSince ??= now;
+    if (now - this.offlineSince < MAX_OFFLINE_MS) return false;
+    log.error({ node: this.nodeName, offlineMs: now - this.offlineSince }, 'Lavalink has been unreachable too long, restarting the bot');
+    this.offlineSince = now; // do not ask twice while the shutdown is in progress
+    stop();
     return true;
   }
 

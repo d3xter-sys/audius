@@ -13,6 +13,7 @@ a clean Now Playing player, Spotify search, YouTube links, synced lyrics, and an
 - A minimal Now Playing message with icon buttons (previous, pause/resume, skip, lyrics) and a fresh message for every track.
 - Per-server queue with paging, loop modes, shuffle, volume that is remembered per server, and automatic leave when idle or alone.
 - Lyrics from LRCLIB, plain with pages or a live synced view.
+- `!totd` quotes and `!drop` pictures that you manage as plain files, with no rebuild or restart.
 - Retries a failed track before skipping it, falls back across search sources, and reconnects to the audio server on its own.
 - Optional Next.js dashboard with per-server analytics and a system health page (Discord sign-in).
 - Docker Compose deployment with database backups and one-command rollback.
@@ -36,7 +37,8 @@ a clean Now Playing player, Spotify search, YouTube links, synced lyrics, and an
 | `!shuffle`, `!remove <n>`, `!clear` | Manage upcoming tracks |
 | `!nowplaying` (`!np`) | Re-send the player message |
 | `!lyrics`, `!syncedlyrics` | Lyrics for the current track |
-| `!totd` | A thought of the day |
+| `!totd` | A thought of the day (edit `data/thoughts.txt`) |
+| `!drop` | Send a random picture from `data/drops/` |
 | `!ping`, `!help [command]` | Latency and help |
 
 Only people in the bot's voice channel can control playback.
@@ -66,8 +68,8 @@ YouTube blocks anonymous requests, so for reliable playback do the one-time [You
 2. **Bot** page: click *Reset Token* and copy it into `DISCORD_TOKEN`. Under *Privileged Gateway Intents* turn on **Message Content Intent**
    (prefix commands cannot work without it).
 3. Invite the bot with this link, replacing `YOUR_CLIENT_ID` with the *Application ID* from the General Information page:
-   `https://discord.com/oauth2/authorize?client_id=YOUR_CLIENT_ID&permissions=3230720&scope=bot`
-   (View Channels, Send Messages, Embed Links, Read Message History, Connect, Speak).
+   `https://discord.com/oauth2/authorize?client_id=YOUR_CLIENT_ID&permissions=3263488&scope=bot`
+   (View Channels, Send Messages, Embed Links, Attach Files, Read Message History, Connect, Speak).
 
 ### Spotify (optional)
 
@@ -84,6 +86,8 @@ All settings are environment variables; `.env.example` documents each one.
 | `DISCORD_TOKEN` | required | Bot token |
 | `BOT_PREFIX` | `!` | Command prefix |
 | `BOT_STATUS` | `!help` | Custom status text under the bot's name |
+| `THOUGHTS_FILE` | `data/thoughts.txt` | Quotes for `!totd`, one `text \| author` per line |
+| `DROPS_DIR` | `data/drops` | Folder of pictures for `!drop` |
 | `LAVALINK_HOST` / `PORT` / `PASSWORD` / `SECURE` | `localhost` / `2333` / required / `false` | Lavalink connection |
 | `DATABASE_URL` | unset | PostgreSQL URL. Without it the bot still plays music, but analytics and saved volume/loop are off |
 | `SEARCH_SOURCES` | `youtube-music,youtube,soundcloud` | Order of search sources, first match wins |
@@ -95,6 +99,22 @@ All settings are environment variables; `.env.example` documents each one.
 | `YOUTUBE_PLUGIN_VERSION` | pinned snapshot | youtube-source build used by Lavalink |
 | `LYRICS_USER_AGENT` | `AUDIUS/1.0 ...` | Identifies the bot to LRCLIB; add a contact URL or email |
 | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` / `DASHBOARD_URL` / `SESSION_SECRET` / `DASHBOARD_OWNER_IDS` | | Dashboard only |
+
+## Your own quotes and pictures
+
+Both are plain files that the bot reads live, so you never need to rebuild or restart it.
+
+- **`!totd` quotes** live in `data/thoughts.txt`, one per line as `Quote text | Author`. Lines starting with `#` are ignored. Save the file and
+  the next `!totd` uses it. If the file is missing or empty, built-in quotes are used.
+- **`!drop` pictures** are whatever you put in `data/drops/` (png, jpg, gif or webp, up to 8 MB each). The bot picks a random one and shows every
+  picture once before repeating. Pictures are git-ignored so your personal files never reach GitHub. The bot needs the **Attach Files**
+  permission in the channel.
+
+On a server, add pictures from your computer with:
+
+```bash
+scp -i ~/path/to/key ~/Pictures/*.jpg ubuntu@YOUR_SERVER_IP:~/audius/data/drops/
+```
 
 ## YouTube setup
 
@@ -146,11 +166,26 @@ are what make it work, but expect it to fail more often than on your own compute
 
 ### Web dashboard (optional)
 
-Discord sign-in requires HTTPS, so the dashboard needs a domain name pointing at the server. Set `DOMAIN`, `LETSENCRYPT_EMAIL`,
-`DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `SESSION_SECRET` (`openssl rand -hex 32`) and `DASHBOARD_OWNER_IDS` in `.env`, add
-`https://YOUR_DOMAIN/api/auth/callback` as a redirect under OAuth2 in the Discord Developer Portal, open ports 80 and 443,
-run `./scripts/init-letsencrypt.sh`, and from then on deploy with `WEB=1 ./scripts/deploy.sh`.
-Run it locally with `npm run build -w dashboard && npm run start -w dashboard` (http://localhost:3000).
+Discord sign-in requires HTTPS, so the dashboard needs a domain name pointing at the server (an A record to the server's IP).
+Set these in `.env`: `DOMAIN` (for example `audius.example.com`), `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`,
+`SESSION_SECRET` (`openssl rand -hex 32`) and `DASHBOARD_OWNER_IDS` (your Discord user ID). In the Discord Developer Portal, under OAuth2,
+add `https://YOUR_DOMAIN/api/auth/callback` as a redirect. Then pick one of two ways to serve it:
+
+**A. Nothing else uses ports 80 and 443 on the server.** Open both ports, run `./scripts/init-letsencrypt.sh` (needs `LETSENCRYPT_EMAIL`)
+and deploy with `WEB=1 ./scripts/deploy.sh`. This starts the dashboard, a bundled Nginx and a Certbot that renews the certificate.
+
+**B. The server already runs its own web server (nginx) on 80 and 443.** Deploy only the dashboard with `DASHBOARD=1 ./scripts/deploy.sh`;
+it listens on `127.0.0.1:3000` and is never exposed directly. Then add a site for it:
+
+```bash
+sudo cp infra/nginx/proxy_params /etc/nginx/audius_proxy_params
+sed 's/YOUR_DOMAIN/audius.example.com/' infra/nginx/host-site.conf.example | sudo tee /etc/nginx/sites-available/audius
+sudo ln -s /etc/nginx/sites-available/audius /etc/nginx/sites-enabled/audius
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d audius.example.com
+```
+
+Run it on your own computer instead with `npm run build -w dashboard && npm run start -w dashboard` (http://localhost:3000).
 Add your own Discord user ID to `DASHBOARD_OWNER_IDS` to see all servers and the System health page; everyone else sees only the
 servers where they have Administrator or Manage Server and the bot is present.
 

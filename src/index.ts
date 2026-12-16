@@ -24,6 +24,8 @@ import { TrackResolver } from './music/resolve/TrackResolver.js';
 import { SessionManager } from './music/session/SessionManager.js';
 import { SyncedLyricsManager } from './music/SyncedLyricsManager.js';
 import { ThoughtService } from './thoughts/ThoughtService.js';
+import { fileQuoteProvider } from './thoughts/quoteFile.js';
+import { DropService } from './drops/DropService.js';
 import { PlayerPresenter } from './ui/PlayerPresenter.js';
 import { errorMessage } from './utils/errors.js';
 
@@ -84,7 +86,8 @@ async function main(): Promise<void> {
     synced,
     presenter,
     analytics,
-    thoughts: new ThoughtService(),
+    thoughts: new ThoughtService(fileQuoteProvider(config.thoughtsFile)),
+    drops: new DropService(config.dropsDir),
     registry: createCommandRegistry(),
     startedAt,
   };

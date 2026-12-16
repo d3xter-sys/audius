@@ -1,0 +1,46 @@
+# Thoughts for !totd. One per line:  Quote text | Author
+# Lines starting with # and blank lines are ignored. Save the file and the bot uses it right away, no restart needed.
+
+Without music, life would be a mistake. | Friedrich Nietzsche
+Where words fail, music speaks. | Hans Christian Andersen
+Music is the universal language of mankind. | Henry Wadsworth Longfellow
+After silence, that which comes nearest to expressing the inexpressible is music. | Aldous Huxley
+Music expresses that which cannot be put into words and that which cannot remain silent. | Victor Hugo
+Music is the space between the notes. | Claude Debussy
+Music is the divine way to tell beautiful, poetic things to the heart. | Pablo Casals
+Dance is the hidden language of the soul. | Martha Graham
+If you can talk, you can sing. If you can walk, you can dance. | Zimbabwean proverb
+Creativity takes courage. | Henri Matisse
+Every artist was first an amateur. | Ralph Waldo Emerson
+Nothing great was ever achieved without enthusiasm. | Ralph Waldo Emerson
+Talent hits a target no one else can hit; genius hits a target no one else can see. | Arthur Schopenhauer
+The journey of a thousand miles begins with a single step. | Laozi
+Silence is a source of great strength. | Laozi
+We are what we repeatedly do. Excellence, then, is not an act, but a habit. | Will Durant
+The mind is not a vessel to be filled, but a fire to be kindled. | Plutarch
+It is not that we have a short time to live, but that we waste a lot of it. | Seneca
+We suffer more often in imagination than in reality. | Seneca
+Waste no more time arguing about what a good man should be. Be one. | Marcus Aurelius
+Happiness depends upon ourselves. | Aristotle
+The unexamined life is not worth living. | Socrates
+He who has a why to live can bear almost any how. | Friedrich Nietzsche
+I think, therefore I am. | René Descartes
+If I have seen further, it is by standing on the shoulders of giants. | Isaac Newton
+Nothing in life is to be feared, it is only to be understood. | Marie Curie
+Imagination is more important than knowledge. | Albert Einstein
+The most beautiful experience we can have is the mysterious. | Albert Einstein
+The best way to predict the future is to invent it. | Alan Kay
+Success is the sum of small efforts, repeated day in and day out. | Robert Collier
+Patience and perseverance have a magical effect before which difficulties disappear. | John Quincy Adams
+Make no little plans. | Daniel Burnham
+Not all those who wander are lost. | J. R. R. Tolkien
+Little by little, one travels far. | J. R. R. Tolkien
+A journey is best measured in friends, rather than miles. | Tim Cahill
+Begin at the beginning and go on till you come to the end; then stop. | Lewis Carroll
+Fall seven times, stand up eight. | Japanese proverb
+A smooth sea never made a skilled sailor. | English proverb
+Almost everything will work again if you unplug it for a few minutes, including you. | Anne Lamott
+Nobody can go back and start a new beginning, but anyone can start today and make a new ending. | Maria Robinson
+I learned that courage was not the absence of fear, but the triumph over it. | Nelson Mandela
+Genius is one percent inspiration and ninety-nine percent perspiration. | Thomas Edison
+Music is my religion. | Jimi Hendrix
